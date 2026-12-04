@@ -450,3 +450,8 @@ details.plan[open] summary { margin-bottom: 8px; }
 .fib-label { position: absolute; left: 6px; transform: translateY(-50%); z-index: 3; pointer-events: none; font-size: 11px; font-weight: 600;
   color: #facc15; background: rgba(10,10,12,.78); padding: 1px 6px; border-radius: 6px; white-space: nowrap; }
 .fib-label.edge { color: var(--ink2); }
+
+/* My stocks tab (T57) */
+.card-list.mine { border-style: dashed; }
+.mine-add { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 10px; }
+.mine-add input { min-width: 240px; max-width: 360px; flex: 1; }

@@ -155,15 +155,21 @@ async function loadScreens() {
   try {
     const d = await api("/api/screens");
     if (d.status === "ready") { S.screens = d; renderLists(); return; }
-    $("list-body").innerHTML = `<p class="missing">${esc(d.message || T("home.preparing"))}</p>`;
+    renderLists();  // My stocks works while the screens are still being built
+    if (S.list !== "mine") $("list-body").innerHTML = `<p class="missing">${esc(d.message || T("home.preparing"))}</p>`;
     if (d.status === "building") setTimeout(loadScreens, 4000);
   } catch (e) { $("list-body").innerHTML = `<p class="missing">${esc(e.message)}</p>`; }
 }
 function renderLists() {
-  const d = S.screens, L = d.lists;
-  if (!L[S.list]) S.list = Object.keys(L)[0];
+  const d = S.screens, L = d ? d.lists : {};
+  const keys = [...Object.keys(L), "mine"];
+  if (!keys.includes(S.list)) S.list = keys[0];
   $("list-tabs").innerHTML = Object.keys(L).map((k) => `<button type="button" data-k="${k}" class="card-list ${k === S.list ? "on" : ""}"><span class="eyebrow">${T("home.list")}</span>
-    <span class="n">${L[k].rows.length}</span><span class="t">${esc(L[k].title)}</span><span class="s">${esc(L[k].subtitle)}</span></button>`).join("");
+    <span class="n">${L[k].rows.length}</span><span class="t">${esc(L[k].title)}</span><span class="s">${esc(L[k].subtitle)}</span></button>`).join("")
+    + `<button type="button" data-k="mine" class="card-list mine ${S.list === "mine" ? "on" : ""}"><span class="eyebrow">${T("mine.eyebrow")}</span>
+    <span class="n">${S.mine ? S.mine.rows.length : "…"}</span><span class="t">${T("mine.title")}</span><span class="s">${T("mine.subtitle")}</span></button>`;
+  if (S.list === "mine") return renderMine();
+  if (!d) return;  // the screens are still being built; loadScreens shows why
   const cur = L[S.list];
   $("list-criteria").innerHTML = `<b>${esc(cur.subtitle)}.</b> ${esc(cur.criteria)}`;
   $("list-body").innerHTML = cur.rows.length ? `<table class="rows"><thead><tr><th>${T("home.col_company")}</th><th class="num">${T("home.col_price")}</th><th class="num">${T("home.col_1d")}</th><th class="num">${T("home.col_1m")}</th>
@@ -177,6 +183,47 @@ function renderLists() {
   glossify($("list-criteria")); glossify($("list-body"));
 }
 $("list-tabs").addEventListener("click", (e) => { const b = e.target.closest("button[data-k]"); if (b) { S.list = b.dataset.k; renderLists(); } });
+
+/* ---------- home: My stocks (T57), a list the user builds; Belfort never adds a stock to it ---------- */
+async function loadMine() {
+  try { S.mine = await api("/api/mystocks"); } catch (e) { S.mine = { rows: [], symbols: [], error: e.message }; }
+  renderLists();
+}
+function renderMine() {
+  const m = S.mine;
+  $("list-criteria").innerHTML = `<b>${T("mine.subtitle")}.</b> ${T("mine.criteria", { max: m ? m.max : 30 })}
+    <span class="mine-add"><input id="mine-q" placeholder="${T("mine.add")}" maxlength="80" data-stock-picker autocomplete="off"><span id="mine-msg" class="src"></span></span>`;
+  if (!m) { $("list-body").innerHTML = `<p class="missing">${T("mine.loading")}</p>`; loadMine(); return; }
+  const cell = (v, d) => (v == null ? T("common.na") : signed(v, d));
+  const trend = (r) => (r.trend ? chip(r.trend, T("trend." + r.trend, null, r.trend) + (r.phase === "early" ? " · " + T("home.new") : "")) : chip("plain", T("mine.short")));
+  $("list-body").innerHTML = m.rows.length ? `<table class="rows"><thead><tr><th>${T("home.col_company")}</th><th class="num">${T("home.col_price")}</th><th class="num">${T("home.col_1d")}</th><th class="num">${T("home.col_1m")}</th>
+      <th class="num">${T("home.col_3m")}</th><th class="num">${T("home.col_high")}</th><th>${T("home.col_trend")}</th><th class="num">${T("home.col_pe")}</th><th></th></tr></thead><tbody>
+    ${m.rows.map((r) => r.error
+      ? `<tr><td><div class="co"><div class="tick">${esc(r.symbol.slice(0, 2))}</div><div><div class="sym">${esc(r.symbol)}</div><div class="nm">${esc(r.error)}</div></div></div></td><td colspan="7"></td>
+         <td><button type="button" class="btn ghost sm" data-rm="${esc(r.symbol)}" aria-label="${T("mine.remove")} ${esc(r.symbol)}">${T("mine.remove")}</button></td></tr>`
+      : `<tr tabindex="0" data-sym="${esc(r.symbol)}"><td><div class="co"><div class="tick">${esc(r.symbol.slice(0, 2))}</div><div><div class="sym">${esc(r.symbol)}${r.exchange === "BSE" ? ` <i class="src">${T("mine.bse")}</i>` : ""}</div><div class="nm">${esc(r.name)}</div></div></div></td>
+      <td class="num">${inr(r.close)}</td><td class="num">${cell(r.chg_1d, 2)}</td><td class="num">${cell(r.chg_1m)}</td><td class="num">${cell(r.chg_3m)}</td>
+      <td class="num">${r.from_high}%</td><td title="${esc(r.note || "")}">${trend(r)}</td><td class="num">${r.pe ? num(r.pe, 1) : T("common.na")}</td>
+      <td><button type="button" class="btn ghost sm" data-rm="${esc(r.symbol)}" aria-label="${T("mine.remove")} ${esc(r.symbol)}">${T("mine.remove")}</button></td></tr>`).join("")}</tbody></table>`
+    : `<p class="missing">${esc(m.error || T("mine.empty"))}</p>`;
+  $("list-src").textContent = m.as_of ? T("mine.src", { source: m.source, as_of: m.as_of }) : "";
+  glossify($("list-body"));
+}
+$("list-criteria").addEventListener("stock-pick", async (e) => {
+  const msg = $("mine-msg");
+  msg.textContent = T("mine.adding");
+  try {
+    S.mine = await api("/api/mystocks", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ symbol: e.detail.symbol }) });
+    renderLists();
+  } catch (err) { msg.textContent = err.message; }
+});
+$("list-body").addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-rm]");
+  if (!b) return;
+  e.stopPropagation();
+  b.disabled = true;
+  try { S.mine = await api("/api/mystocks/" + encodeURIComponent(b.dataset.rm), { method: "DELETE" }); renderLists(); } catch (err) { b.disabled = false; }
+}, true);
 $("nav-ask").addEventListener("click", () => { $("side").classList.remove("open"); openChat(); });
 window.addEventListener("hashchange", () => { const v = location.hash.slice(1) || "home"; if (VIEWS.includes(v) && v !== S.view && v !== "report") go(v); });
 $("list-body").addEventListener("click", (e) => { const tr = e.target.closest("tr[data-sym]"); if (tr && !e.target.closest(".term")) load(tr.dataset.sym); });

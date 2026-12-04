@@ -125,6 +125,7 @@ SEARCH_MIN_SUBSTRING = 3  # shorter queries only match prefixes, to keep the lis
 SEARCH_MIN_FUZZY = 4  # typo tolerance starts at four characters
 BSE_SEARCH_MIN_CHARS = 3  # the picker also looks on BSE (T56) from this many characters, when NSE has few matches
 BSE_SEARCH_TIMEOUT = 4  # seconds for Yahoo Finance's search
+MYSTOCKS_MAX = 30  # companies in the My stocks tab (T57)
 BSE_CODE_MAX_CHARS = 12  # a one-word query up to this long may be a BSE code, so BSE is searched even with a full list
 SEARCH_FUZZY_MIN_RATIO = 0.75  # difflib similarity per word ("hdcf" vs "hdfc" is 0.75)
 

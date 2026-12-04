@@ -5,6 +5,7 @@ All notable changes to Belfort. The format follows [Keep a Changelog](https://ke
 ## [Unreleased]
 
 ### Added
+- Research home: a **My stocks** tab beside the stock lists. Add any company with the search box (NSE, or BSE-only such as NSE Ltd), up to 30, and see each one's price, recent change, distance from its 52-week high, trend and P/E at a glance; click a row for the full report. The list is yours: Belfort never adds a stock to it.
 - Research: companies listed only on BSE, such as NSE Ltd itself, can now be searched and analysed. They show as "BSE only" in the picker (type the company name or its code) and as "BSE: NSE" on the report, which reads BSE's prices; NSE-only data such as delivery percentage and bulk deals is marked as not available for them.
 - Tip Check's web check also works with a Groq key. If you have no Gemini key, or Gemini's Google Search quota is used up, Groq's gpt-oss model searches the web instead and the panel says so. Add `GROQ_API_KEY` to `.env`.
 - Tip Check: a "What the web says" panel, labelled AI. Press Search the web with AI and Gemini, using your own key, searches Google for SEBI and NSE actions, scam reports and news about the tip's stock and sender, then lists what it found with dates and the sources it used. It needs a Gemini key (free from Google AI Studio), only runs when you press the button, and never changes the red-flag count, which still comes from Belfort's rules.

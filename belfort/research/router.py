@@ -2,11 +2,13 @@
 
 import logging
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, Request
+from pydantic import BaseModel, Field
 
 from .. import settings
+from ..core.users import current_user_id
 from ..data.providers import DataError
-from . import screens
+from . import mystocks, screens
 from .analysis import pipeline
 from .analysis.pipeline import analyze, pattern_stats
 
@@ -64,3 +66,28 @@ def api_analyze(
 @router.get("/pattern-stats")
 def api_stats():
     return pattern_stats()
+
+
+class SymbolIn(BaseModel):
+    symbol: str = Field(min_length=1, max_length=60)
+
+
+@router.get("/mystocks")
+def api_mystocks(request: Request):
+    """The user's own list (T57), with where each stock stands today."""
+    return mystocks.rows(current_user_id(request))
+
+
+@router.post("/mystocks")
+def api_mystocks_add(body: SymbolIn, request: Request):
+    try:
+        mystocks.add(current_user_id(request), body.symbol)
+    except mystocks.MyStocksError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
+    return mystocks.rows(current_user_id(request))
+
+
+@router.delete("/mystocks/{symbol}")
+def api_mystocks_remove(symbol: str, request: Request):
+    mystocks.remove(current_user_id(request), symbol)
+    return mystocks.rows(current_user_id(request))
