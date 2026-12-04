@@ -557,6 +557,23 @@ It shows up to 6 dated bullet points, an "Overall" line, and the list of pages G
 
 ---
 
+## 23. My stocks tab ✅
+
+**What it is:** a fourth card on the Research home, **My stocks**, beside Large companies, Growth and Value. You build it yourself: type a company in its search box (NSE, or BSE-only such as NSE Ltd) and it is added; **Remove** takes it off. Up to 30 companies.
+
+**Each row shows:** price, 1-day, 1-month and 3-month change, distance from the 52-week high, the trend (once a stock has 120 sessions; before that it says "Too little history") and P/E. Clicking a row opens the full report, as on the other lists.
+
+**How it is built:**
+- **Backend:** `belfort/research/mystocks.py`. The list is stored per user in the settings table (key `mystocks`), so it survives restarts. API: `GET /api/mystocks`, `POST /api/mystocks` (adds by name or code, newest first, no repeats), `DELETE /api/mystocks/{symbol}`. Prices for all rows are fetched in parallel; a stock whose prices fail shows the reason instead of breaking the list.
+- **Front end:** `app.js` adds the card and table; the tab also works while the other lists are still being built. Strings in English and Hindi (other languages fall back to English).
+- **Compliance:** the list is the user's own. Belfort never adds a stock to it, and the tab says so.
+- **Tests:** `tests/test_mystocks.py` (6 tests); 407 pass.
+- **Checked in the app:** added Kaynes, BSE and NSE Ltd through the search box. All three rows show live figures, NSE Ltd marked "BSE only" with "Too little history".
+
+**Note:** those three are now in your list on this computer; remove them with the Remove button if you want an empty list for the demo.
+
+---
+
 ## Open items for you
 - **Sarthak:** approve or change the rule-7 amendment so #42 (accounts) can merge, and decide on #30 and #19.
 - **Hindi lessons:** machine drafts; someone fluent should read them before release.
