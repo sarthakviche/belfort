@@ -4,6 +4,7 @@ import logging
 
 from fastapi import APIRouter, HTTPException, Query
 
+from .. import settings
 from ..data.providers import DataError
 from . import screens
 from .analysis import pipeline
@@ -16,9 +17,22 @@ router = APIRouter(prefix="/api", tags=["research"])
 @router.get("/search")
 def api_search(q: str = Query("", max_length=60)):
     try:
-        return {"results": pipeline.nse.search(q)}
+        results = pipeline.nse.search(q)
     except Exception:
-        return {"results": []}
+        results = []
+    # Companies listed only on BSE (NSE Ltd itself, for example) are not in NSE's file (T56). Look there when NSE has
+    # room left in the list, or when the query could be a code; a BSE code typed exactly goes first. Dual-listed
+    # companies keep their NSE symbol.
+    q_clean = q.strip()
+    room = settings.SEARCH_LIMIT - len(results)
+    could_be_code = q_clean.isalnum() and len(q_clean) <= settings.BSE_CODE_MAX_CHARS
+    if len(q_clean) >= settings.BSE_SEARCH_MIN_CHARS and (room > 0 or could_be_code):
+        bse = pipeline.bse_only(q_clean, settings.SEARCH_LIMIT)
+        exact = [r for r in bse if r["symbol"] == q_clean.upper() + ".BO"]
+        rest = [r for r in bse if r not in exact]
+        results = (exact + results)[: settings.SEARCH_LIMIT]
+        results += rest[: settings.SEARCH_LIMIT - len(results)]
+    return {"results": results}
 
 
 @router.get("/screens")

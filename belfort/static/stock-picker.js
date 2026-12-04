@@ -20,7 +20,7 @@ const StockPicker = (() => {
   }
 
   function rowHtml(r, i, active, id) {
-    const meta = [esc(r.symbol), r.sector ? esc(r.sector) : "", r.last_close != null ? `${inr(r.last_close)} <i>${esc(r.as_of || "")}</i>` : ""].filter(Boolean).join(" · ");
+    const meta = [esc(r.symbol), r.exchange === "BSE" ? "BSE only" : "", r.sector ? esc(r.sector) : "", r.last_close != null ? `${inr(r.last_close)} <i>${esc(r.as_of || "")}</i>` : ""].filter(Boolean).join(" · ");
     return `<div role="option" id="${id}-${i}" data-i="${i}" class="${i === active ? "on" : ""}" aria-selected="${i === active}"><b>${esc(r.name)}</b><span>${meta}</span></div>`;
   }
 

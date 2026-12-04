@@ -67,6 +67,7 @@
 | T53 | Tip Check: AI web check with Gemini and Google Search | 6 Belfort 2 | P1 | S | Done ([#47](https://github.com/sarthakviche/belfort/pull/47)) |
 | T54 | Tip Check: Groq fallback for the web check | 6 Belfort 2 | P1 | S | Done ([#48](https://github.com/sarthakviche/belfort/pull/48)) |
 | T55 | Explainer guides: codebase overview, how it works, internal-logic PDF | 6 Belfort 2 | P2 | S | Done ([#49](https://github.com/sarthakviche/belfort/pull/49)) |
+| T56 | BSE-only stocks in search and the report | 6 Belfort 2 | P1 | S | Done ([#51](https://github.com/sarthakviche/belfort/pull/51)) |
 
 ---
 
@@ -323,6 +324,10 @@ Shared contracts every Phase 6 task uses:
 ### T54 · Tip Check: Groq fallback for the web check
 - **P1 · S · Owner:** Devansh · **Status:** Done ([#48](https://github.com/sarthakviche/belfort/pull/48)) · **Area:** tipcheck, assistant
 - Gemini's Google Search has its own quota, and a free key can have none. When there is no Gemini key, or Gemini answers that its search quota is used up, the web check asks Groq's `openai/gpt-oss-120b` with its `browser_search` tool instead (`GROQ_API_KEY`, or the user's own OpenAI-compatible provider pointed at api.groq.com). Same prompt, same banned-wording filter, sources from the pages the model opened, and a note saying Groq was used.
+
+### T56 · BSE-only stocks in search and the report
+- **P1 · S · Owner:** Devansh · **Status:** Done ([#51](https://github.com/sarthakviche/belfort/pull/51)) · **Area:** data, research, ui
+- Companies listed only on BSE (NSE Ltd itself trades on BSE) were not found, because the search and the price source only knew NSE. A BSE-only listing is now written `NAME.BO` (for example `NSE.BO`): prices and company figures come from Yahoo Finance's BSE listing, the picker also asks Yahoo's search for BSE equities (an exact code first, dual-listed companies left under their NSE symbol), and the report skips NSE's archive files for them and says why.
 
 ## Decisions (maintainers, not code)
 

@@ -251,7 +251,7 @@ function quote(d) {
   const q = d.quote, p = d.price, pos = Math.max(0, Math.min(100, (p.close - q.low_52w) / (q.high_52w - q.low_52w) * 100));
   const st = (k, v) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div></div>`;
   $("quote").innerHTML = `
-    <div class="id"><div class="nm">${esc(d.name)}</div><div class="meta">${chip("plain", "NSE: " + d.symbol)}${d.sector ? chip("plain", d.sector) : ""}</div></div>
+    <div class="id"><div class="nm">${esc(d.name)}</div><div class="meta">${chip("plain", (d.exchange === "BSE" ? "BSE: " + d.symbol.replace(/\.BO$/, "") : "NSE: " + d.symbol))}${d.sector ? chip("plain", d.sector) : ""}</div></div>
     <div><span class="px">${inr(p.close)}</span><span class="chg ${p.change_pct >= 0 ? "up" : "down"}">${p.change_pct >= 0 ? "+" : ""}${p.change_pct}%</span>
       <div class="asof">${T("quote.close_of", { date: esc(d.as_of) })}</div></div>
     <div class="stats">${st(T("quote.open"), num(q.open))}${st(T("quote.high"), num(q.high))}${st(T("quote.low"), num(q.low))}${st(T("quote.prev"), num(q.prev_close))}${st(T("quote.volume"), compact(q.volume))}

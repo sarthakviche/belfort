@@ -44,14 +44,24 @@ class DataError(Exception):
     pass
 
 
+BSE_SUFFIX = ".BO"  # a company listed only on BSE is written with this suffix, for example NSE.BO (T56)
+
+
+def is_bse(symbol: str | None) -> bool:
+    """True for a BSE listing such as NSE.BO; plain symbols are NSE listings."""
+    return bool(symbol) and symbol.upper().endswith(BSE_SUFFIX)
+
+
 def clean_symbol(raw: str) -> str:
+    """An NSE symbol (RELIANCE, with or without .NS) or a BSE listing (NSE.BO), upper-cased and checked."""
     s = (raw or "").strip().upper()
-    for suffix in (".NS", ".BO"):
+    bse = s.endswith(BSE_SUFFIX)
+    for suffix in (".NS", BSE_SUFFIX):
         if s.endswith(suffix):
             s = s[: -len(suffix)]
     if not SYMBOL_RE.match(s):
-        raise DataError("Enter an NSE symbol such as RELIANCE, TCS or HDFCBANK.")
-    return s
+        raise DataError("Enter an NSE symbol such as RELIANCE, TCS or HDFCBANK, or a BSE listing such as NSE.BO.")
+    return s + BSE_SUFFIX if bse else s
 
 
 class YahooProvider:
@@ -60,7 +70,7 @@ class YahooProvider:
     def _ticker(self, symbol: str):
         import yfinance as yf
 
-        return yf.Ticker(symbol + ".NS")
+        return yf.Ticker(symbol if is_bse(symbol) else symbol + ".NS")
 
     def history(self, symbol: str, years: int = 5) -> pd.DataFrame:
         def load():
@@ -74,7 +84,8 @@ class YahooProvider:
 
         df = cached(f"hist:{symbol}:{years}", 30 * 60, load)
         if df is None or df.empty:
-            raise DataError(f"No price history found for {symbol} on NSE. Check the symbol.")
+            where = "BSE" if is_bse(symbol) else "NSE"
+            raise DataError(f"No price history found for {symbol} on {where}. Check the symbol.")
         return df
 
     def fundamentals(self, symbol: str) -> dict:
@@ -117,6 +128,37 @@ class YahooProvider:
                 return None
 
         return cached(f"cal:{symbol}", 12 * 3600, load)
+
+    def bse_search(self, query: str, limit: int = 5) -> list[dict]:
+        """Equities on BSE whose name or code matches `query`, from Yahoo Finance's search, cached for a day.
+
+        Used for companies listed only on BSE (NSE Ltd itself, for example), which NSE's listing file cannot contain.
+        Rows look like the picker's: {"symbol": "NSE.BO", "name": ..., "exchange": "BSE"}. Empty when offline."""
+        q = " ".join((query or "").split())[:60]
+        if len(q) < settings.BSE_SEARCH_MIN_CHARS:
+            return []
+
+        def load():
+            import yfinance as yf
+
+            try:
+                quotes = yf.Search(q, max_results=10, news_count=0, lists_count=0, timeout=settings.BSE_SEARCH_TIMEOUT).quotes
+            except Exception:
+                return None
+            out = []
+            for x in quotes or []:
+                sym = str(x.get("symbol") or "").upper()
+                if not sym.endswith(BSE_SUFFIX) or (x.get("quoteType") or "EQUITY") != "EQUITY":
+                    continue
+                try:
+                    sym = clean_symbol(sym)
+                except DataError:
+                    continue
+                out.append({"symbol": sym, "name": x.get("longname") or x.get("shortname") or sym, "exchange": "BSE"})
+            return out
+
+        rows = cached(f"bse-search:v1:{q.lower()}", 24 * 3600, load)
+        return (rows or [])[:limit]
 
 
 class NseArchiveProvider:

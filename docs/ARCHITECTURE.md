@@ -58,6 +58,8 @@ belfort/
     cache.py              disk cache with time-to-live
     universe.py           built-in large caps with sectors
     symbols.py            company search index: names, initials, aliases, typos; last close per symbol
+                          BSE-only listings (T56) are written NAME.BO; YahooProvider reads them from BSE and
+                          bse_search() finds them through Yahoo's search for the picker and resolve()
   research/               the stock report (from Belfort AI): analysis/, backtest/, screens.py, router.py
   learn/                  curriculum.py (syllabus, Markdown renderer, cards, four exercise types, grading), engine.py (pure game rules:
                           XP, streak and freezes, hearts, stage unlocks, the path), game.py (SQLite layer, locks, tests, weak spots), router.py
