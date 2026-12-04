@@ -29,3 +29,12 @@ def fresh_db(tmp_path, monkeypatch):
     monkeypatch.setattr(settings, "DB_FILE", tmp_path / "t.db")
     monkeypatch.setattr(market, "bars", lambda symbol, years=5: price_frame(n=400, drift=0.001))
     return tmp_path
+
+
+@pytest.fixture(autouse=True)
+def _no_bse_search(monkeypatch):
+    """The picker and the report also look on BSE through Yahoo's search (T56). Tests stay offline: no BSE rows
+    unless a test fakes them."""
+    from belfort.data.providers import YahooProvider
+
+    monkeypatch.setattr(YahooProvider, "bse_search", lambda self, query, limit=5: [])

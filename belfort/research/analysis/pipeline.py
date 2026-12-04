@@ -11,13 +11,14 @@ import pandas as pd
 
 from ...core.compliance import DISCLAIMER
 from ...data import symbols
-from ...data.providers import DataError, NseArchiveProvider, YahooProvider, clean_symbol
+from ...data.providers import DataError, NseArchiveProvider, YahooProvider, clean_symbol, is_bse
 from ...data.universe import LENDER_SECTORS, SECTOR_OF, peers_of
 from ...settings import (
     FUND_SOURCE,
     LEVEL_LOOKBACK_BARS,
     MOMENTUM_CHART_BARS,
     PRICE_SOURCE,
+    PRICE_SOURCE_BSE,
     PROFILE_MAX_CHARS,
     STATS_FILE,
     STYLES,
@@ -225,19 +226,41 @@ def company_profile(info: dict) -> dict:
     }
 
 
+def _nse_symbols() -> set[str]:
+    listed = _safe(nse.listed)
+    return {s for s, _ in listed} if isinstance(listed, list) else set()
+
+
+def bse_only(query: str, limit: int = 5, known: set[str] | None = None) -> list[dict]:
+    """Companies on BSE that are not listed on NSE (T56). Dual-listed companies stay under their NSE symbol."""
+    search = getattr(prices, "bse_search", None)
+    rows = _safe(search, query, 10) if search else []
+    if not isinstance(rows, list):
+        return []
+    known = _nse_symbols() if known is None else known
+    return [r for r in rows if r["symbol"].removesuffix(".BO") not in known][:limit]
+
+
 def resolve(query: str) -> str:
-    """Accept an NSE symbol or a company name and return the symbol."""
+    """Accept an NSE symbol, a BSE listing (NSE.BO) or a company name and return the symbol."""
     try:
         sym = clean_symbol(query)
     except DataError:
         sym = None
-    listed = _safe(nse.listed)
-    known = {s for s, _ in listed} if isinstance(listed, list) else set()
+    if sym and is_bse(sym):
+        return sym
+    known = _nse_symbols()
     if sym and (sym in known or not known):
         return sym  # an exact symbol, or the company list is unavailable so trust the input
+    bse = bse_only(query, 3, known)
+    exact = next((r for r in bse if sym and r["symbol"] == sym + ".BO"), None)
+    if exact:
+        return exact["symbol"]  # a BSE-only company typed by its code, such as NSE
     hits = _safe(nse.search, query, 1)
     if isinstance(hits, list) and hits:
         return hits[0]["symbol"]
+    if bse:
+        return bse[0]["symbol"]
     if sym is None:
         raise DataError("No NSE company matches that name. Try the symbol, for example RELIANCE or HDFCBANK.")
     return sym
@@ -255,19 +278,25 @@ def analyze(
     if style not in STYLES:
         raise DataError("Style must be 'swing' or 'positional'.")
     st = STYLES[style]
+    bse = is_bse(symbol)
+    price_source = PRICE_SOURCE_BSE if bse else PRICE_SOURCE
+    not_on_nse = {
+        "available": False,
+        "missing_reason": "This company is listed on BSE only, and NSE's end-of-day files do not cover it.",
+    }
 
     f_hist = _pool.submit(prices.history, symbol)
     f_fund = _pool.submit(_safe, prices.fundamentals, symbol)
     f_earn = _pool.submit(_safe, prices.earnings_date, symbol)
-    f_deliv = _pool.submit(_safe, nse.delivery, symbol)
-    f_bulk = _pool.submit(_safe, nse.bulk_deals, symbol)
+    f_deliv = _pool.submit(lambda: not_on_nse) if bse else _pool.submit(_safe, nse.delivery, symbol)
+    f_bulk = _pool.submit(lambda: not_on_nse) if bse else _pool.submit(_safe, nse.bulk_deals, symbol)
     sector, peer_syms = peers_of(symbol)
     f_peers = {s: _pool.submit(_safe, prices.info, s) for s in peer_syms}
 
     df = f_hist.result()
     deliv = f_deliv.result()  # also warms the NSE file cache used just below
     price_note = ""
-    extra = _safe(nse.recent_bars, symbol, df.index[-1].date())
+    extra = None if bse else _safe(nse.recent_bars, symbol, df.index[-1].date())
     # Guard against an unadjusted corporate action between the two sources.
     if (
         isinstance(extra, pd.DataFrame)
@@ -368,7 +397,7 @@ def analyze(
     sources = [
         {
             "item": "Price, volume, averages, levels, patterns, RSI, MACD, ATR, Fibonacci",
-            "source": PRICE_SOURCE,
+            "source": price_source,
             "as_of": as_of,
             "note": f"{len(df)} daily bars from {df.index[0].strftime('%Y-%m-%d')}. Split-adjusted, not dividend-adjusted."
             + price_note,
@@ -406,13 +435,14 @@ def analyze(
 
     report = {
         "symbol": symbol,
+        "exchange": "BSE" if bse else "NSE",
         "name": info.get("longName") or info.get("shortName") or symbol,
         "sector": sector or info.get("sector"),
         "profile": company_profile(info),
         "style": {"key": st.key, "name": st.name, "holds": st.holds},
         "as_of": as_of,
         "bars": len(df),
-        "price": {"close": close, "change_pct": round((close / prev - 1) * 100, 2), "source": PRICE_SOURCE, "as_of": as_of},
+        "price": {"close": close, "change_pct": round((close / prev - 1) * 100, 2), "source": price_source, "as_of": as_of},
         "quote": _quote(df),
         "verdict": v,
         "sizing": sz,

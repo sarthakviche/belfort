@@ -541,6 +541,22 @@ It shows up to 6 dated bullet points, an "Overall" line, and the list of pages G
 
 ---
 
+## 22. BSE-only stocks: NSE Ltd and others ✅
+
+**Why:** you pointed out that NSE Ltd is listed on BSE. Belfort only knew NSE's own listing file and asked Yahoo Finance for `.NS` prices, so a company listed only on BSE could not be found.
+
+**What changed:**
+- **Symbols:** a BSE-only listing is written `NAME.BO`, for example `NSE.BO`. Plain symbols stay NSE listings, and `.NS` is still dropped.
+- **Prices and figures:** for a `.BO` symbol, Yahoo Finance's BSE listing is used; the report says "Yahoo Finance daily prices (BSE)".
+- **Search:** the picker also asks Yahoo's search for BSE equities (from 3 characters, cached for a day, 4-second limit). An exact BSE code, such as typing "nse", goes first and is marked "BSE only". Companies listed on both exchanges are left under their NSE symbol, so nothing doubles up.
+- **Report:** typing "NSE" or "NSE.BO" resolves to NSE Ltd. NSE's delivery, bulk-deal and bhavcopy files are skipped for BSE-only companies, with the reason shown. The header reads "BSE: NSE".
+- **Tests:** `tests/test_bse.py` with 8 tests, and a test-wide guard so the BSE search never reaches the network in tests; 401 pass.
+- **Checked in the app:** "nse" lists NSE Ltd first; the report for NSE.BO loads with 48 sessions of BSE prices, so its label is "Insufficient data" until it has 120.
+
+**Note:** Practice and Tip Check use the same price source, so a `.BO` symbol should work there too, but only Research and the picker were checked.
+
+---
+
 ## Open items for you
 - **Sarthak:** approve or change the rule-7 amendment so #42 (accounts) can merge, and decide on #30 and #19.
 - **Hindi lessons:** machine drafts; someone fluent should read them before release.

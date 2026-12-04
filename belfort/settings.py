@@ -89,6 +89,7 @@ LABEL_NODATA = "Insufficient data"
 LABEL_KEYS = {LABEL_VALID: "met", LABEL_WATCH: "partial", LABEL_AVOID: "excluded", LABEL_NODATA: "nodata"}
 
 PRICE_SOURCE = "Yahoo Finance daily prices (NSE), computed by this app"
+PRICE_SOURCE_BSE = "Yahoo Finance daily prices (BSE), computed by this app"
 FUND_SOURCE = "Yahoo Finance company statements"
 
 # Learning content that names a stock only uses prices at least this old (SEBI education norms, July 2026).
@@ -122,6 +123,9 @@ NIFTY_MIN_MEMBERS = 45  # an official Nifty 50 file with fewer symbols than this
 SEARCH_MIN_INITIALS = 2  # "hul" matches Hindustan Unilever from two letters up
 SEARCH_MIN_SUBSTRING = 3  # shorter queries only match prefixes, to keep the list relevant
 SEARCH_MIN_FUZZY = 4  # typo tolerance starts at four characters
+BSE_SEARCH_MIN_CHARS = 3  # the picker also looks on BSE (T56) from this many characters, when NSE has few matches
+BSE_SEARCH_TIMEOUT = 4  # seconds for Yahoo Finance's search
+BSE_CODE_MAX_CHARS = 12  # a one-word query up to this long may be a BSE code, so BSE is searched even with a full list
 SEARCH_FUZZY_MIN_RATIO = 0.75  # difflib similarity per word ("hdcf" vs "hdfc" is 0.75)
 
 # ---------------- Ask Belfort (assistant) ----------------
