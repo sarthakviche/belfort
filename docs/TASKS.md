@@ -68,7 +68,7 @@
 | T54 | Tip Check: Groq fallback for the web check | 6 Belfort 2 | P1 | S | Done ([#48](https://github.com/sarthakviche/belfort/pull/48)) |
 | T55 | Explainer guides: codebase overview, how it works, internal-logic PDF | 6 Belfort 2 | P2 | S | Done ([#49](https://github.com/sarthakviche/belfort/pull/49)) |
 | T56 | BSE-only stocks in search and the report | 6 Belfort 2 | P1 | S | Done ([#51](https://github.com/sarthakviche/belfort/pull/51)) |
-| T57 | My stocks: the user's own list on the Research home | 6 Belfort 2 | P1 | S | Done (PR link added on merge) |
+| T57 | My stocks: the user's own list on the Research home | 6 Belfort 2 | P1 | S | Done ([#52](https://github.com/sarthakviche/belfort/pull/52)) |
 
 ---
 
@@ -331,7 +331,7 @@ Shared contracts every Phase 6 task uses:
 - Companies listed only on BSE (NSE Ltd itself trades on BSE) were not found, because the search and the price source only knew NSE. A BSE-only listing is now written `NAME.BO` (for example `NSE.BO`): prices and company figures come from Yahoo Finance's BSE listing, the picker also asks Yahoo's search for BSE equities (an exact code first, dual-listed companies left under their NSE symbol), and the report skips NSE's archive files for them and says why.
 
 ### T57 · My stocks: the user's own list on the Research home
-- **P1 · S · Owner:** Devansh · **Status:** Done (PR link added on merge) · **Area:** research, ui
+- **P1 · S · Owner:** Devansh · **Status:** Done ([#52](https://github.com/sarthakviche/belfort/pull/52)) · **Area:** research, ui
 - A **My stocks** tab beside the screens. The user adds any NSE or BSE-only company with the stock picker, up to 30, and removes them; each row shows the price, 1-day, 1-month and 3-month change, distance from the 52-week high, the trend (once there are 120 sessions) and P/E, and opens the report. Belfort never adds a stock to it. Stored per user in the settings table (`mystocks`); API `GET/POST /api/mystocks`, `DELETE /api/mystocks/{symbol}`.
 
 ## Decisions (maintainers, not code)
